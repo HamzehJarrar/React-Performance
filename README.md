@@ -1,90 +1,116 @@
 # react-performance-check
 
-CLI tool to scan React and Next.js codebases for common performance anti-patterns and generate a quick score.
+Fast CLI to audit React and Next.js projects for performance anti-patterns and output a clear score you can act on.
 
-## Install
+![node-version](https://img.shields.io/badge/node-%3E%3D14-339933?logo=node.js&logoColor=white)
+![license](https://img.shields.io/badge/license-MIT-blue)
+![cli](https://img.shields.io/badge/type-CLI-111827)
+
+## Why this tool
+
+`react-performance-check` gives you a quick health snapshot of your frontend codebase by scanning for common expensive patterns (and rewarding good optimization patterns).
+
+- Works with React and Next.js
+- Zero config
+- Human-friendly terminal report
+- Plain mode for CI pipelines
+
+## Quick Start
 
 ```bash
-# Run once with npx
+# run once with npx
 npx react-performance-check .
 
-# Or install globally
+# or install globally
 npm install -g react-performance-check
 react-performance-check ./my-app
 ```
 
-## Usage
+## CLI Usage
 
 ```bash
 react-performance-check <path> [--plain]
 ```
 
-- `<path>`: project directory to scan (default: current directory)
-- `--plain`: plain text output for CI/log parsing
-- `--help`, `-h`: show help
+| Option | Description |
+|---|---|
+| `<path>` | Folder to scan (default: current directory) |
+| `--plain` | Minimal output for CI/log parsing |
+| `--help`, `-h` | Show help |
 
-## Example Output
+## Output Preview
+
+Plain mode:
 
 ```text
 React Performance Report
-Score: 79/100
+Score: 80/100
 Result: Good
 ```
 
-TTY terminals automatically show a richer colored report with project type and scan counts.
+Interactive terminals (TTY) show an enhanced, colorized dashboard with:
 
-## What It Checks
+- project type
+- scan coverage
+- confidence signal
+- quality meter
+- short insight hint
 
-### Penalties
+## What gets analyzed
+
+### Penalty signals
 
 - Inline JSX handlers like `onClick={() => ...}`
 - Missing `key` in list rendering
 - `console.log` / `console.warn` / `console.error` / `console.info`
-- Very large component files
-- Heavy sync operations (`JSON.parse`, chained `sort/filter/reduce`) patterns
-- `useEffect` with missing dependency array
+- Large file complexity
+- Heavy sync operations (`JSON.parse`, `sort/filter/reduce` chains)
+- `useEffect` missing dependency array
 - `dangerouslySetInnerHTML`
-- Too many `useState` calls in a file
-- Heavy prop-drilling style signatures
-- Next.js-specific:
-  - raw `<img>` vs `<Image>`
-  - raw `<a href>` vs `<Link>`
+- Excessive `useState` calls
+- Heavy prop-drilling signatures
+- Next.js specific:
+  - raw `<img>` usage instead of `<Image>`
+  - raw `<a href>` usage instead of `<Link>`
 
-### Bonuses
+### Bonus signals
 
 - `useMemo` / `useCallback`
 - `React.memo`
 - `React.lazy` / dynamic imports
-- TypeScript files (`.ts` / `.tsx`)
+- TypeScript usage (`.ts` / `.tsx`)
 
-## Score Labels
+## Score scale
 
 | Score | Label |
-|-------|-------|
+|---|---|
 | 85-100 | Excellent |
 | 65-84 | Good |
 | 45-64 | Average |
 | 0-44 | Poor |
 
-## Programmatic API
-
-You can also use the package in Node.js scripts:
+## Use as a Node API
 
 ```js
 const { run } = require('react-performance-check');
 
 const report = run('./my-react-app');
 console.log(report);
-// {
-//   score: 79,
-//   label: 'Good',
-//   projectType: 'react' | 'nextjs' | 'unknown',
-//   analyzedCount: 24,
-//   totalFiles: 61
-// }
 ```
 
-## Local Development
+Expected shape:
+
+```js
+{
+  score: 80,
+  label: 'Good',
+  projectType: 'react' // or 'nextjs' | 'unknown'
+  analyzedCount: 24,
+  totalFiles: 61
+}
+```
+
+## Local development
 
 ```bash
 npm install
@@ -92,7 +118,7 @@ npm test
 node cli.js ./path-to-project --plain
 ```
 
-## Publish to npm
+## Publish checklist
 
 ```bash
 npm login
@@ -100,10 +126,16 @@ npm version patch
 npm publish --access public
 ```
 
+Recommended before publish:
+
+- run `npm pack --dry-run`
+- verify tarball files and README rendering
+- test CLI via `npm link`
+
 ## Notes
 
-- This tool is heuristic-based (regex/static checks), not an AST linter.
-- Scores should be used as guidance, not as an absolute performance benchmark.
+- This is a heuristic static scan (regex-based), not a full AST linter.
+- Treat score as guidance, not a production performance benchmark.
 
 ## License
 
