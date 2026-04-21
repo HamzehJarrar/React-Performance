@@ -1,6 +1,6 @@
 {
   "name": "react-performance-check",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CLI tool to scan React and Next.js codebases for performance anti-patterns",
   "main": "index.js",
   "bin": {
