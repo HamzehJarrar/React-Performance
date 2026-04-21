@@ -9,6 +9,7 @@ const c = {
   reset:   '\x1b[0m',
   bold:    '\x1b[1m',
   dim:     '\x1b[2m',
+  italic:  '\x1b[3m',
 
   black:   '\x1b[30m',
   white:   '\x1b[97m',
@@ -45,6 +46,35 @@ function scoreColor(score) {
   return c.red;
 }
 
+function padRight(value, width) {
+  const text = String(value);
+  if (text.length >= width) return text;
+  return text + ' '.repeat(width - text.length);
+}
+
+function stripAnsi(value) {
+  return String(value).replace(/\x1B\[[0-9;]*m/g, '');
+}
+
+function centerText(value, width) {
+  const text = String(value);
+  const len = stripAnsi(text).length;
+  if (len >= width) return text;
+  const total = width - len;
+  const left = Math.floor(total / 2);
+  const right = total - left;
+  return `${' '.repeat(left)}${text}${' '.repeat(right)}`;
+}
+
+function boxedLine(left, right, width) {
+  const cleanLeft = String(left);
+  const cleanRight = String(right);
+  const leftLength = stripAnsi(cleanLeft).length;
+  const rightLength = stripAnsi(cleanRight).length;
+  const spaces = Math.max(1, width - leftLength - rightLength);
+  return `│ ${cleanLeft}${' '.repeat(spaces)}${cleanRight} │`;
+}
+
 // ─── Gauge bar ─────────────────────────────────────────────────────────────
 function renderGauge(score, width = 30) {
   const filled = Math.round((score / 100) * width);
@@ -56,26 +86,54 @@ function renderGauge(score, width = 30) {
 
 // ─── Output ────────────────────────────────────────────────────────────────
 function printReport({ score, label, projectType, analyzedCount, totalFiles }) {
-  const border   = `${c.dim}${'─'.repeat(44)}${c.reset}`;
-  const lStyle   = labelStyle(label);
-  const sColor   = scoreColor(score);
-  const gauge    = renderGauge(score);
-  const typeTag  = projectType === 'nextjs'
-    ? `${c.magenta}Next.js${c.reset}`
-    : projectType === 'react'
-      ? `${c.blue}React${c.reset}`
-      : `${c.dim}Unknown${c.reset}`;
+  const width = 64;
+  const top = `${c.dim}╭${'─'.repeat(width)}╮${c.reset}`;
+  const mid = `${c.dim}├${'─'.repeat(width)}┤${c.reset}`;
+  const bottom = `${c.dim}╰${'─'.repeat(width)}╯${c.reset}`;
+  const lStyle = labelStyle(label);
+  const sColor = scoreColor(score);
+  const gauge = renderGauge(score, 34);
+  const normalizedType = projectType === 'nextjs' ? 'Next.js' : projectType === 'react' ? 'React' : 'Unknown';
+  const typeColor = projectType === 'nextjs' ? c.magenta : projectType === 'react' ? c.blue : c.dim;
+  const scoreText = `${sColor}${c.bold}${padRight(`${score}/100`, 7)}${c.reset}`;
+  const resultText = `${lStyle} ${padRight(label, 9)} ${c.reset}`;
+  const analyzedRatio = totalFiles > 0 ? Math.round((analyzedCount / totalFiles) * 100) : 0;
+  const confidence = analyzedRatio >= 60
+    ? `${c.green}High confidence${c.reset}`
+    : analyzedRatio >= 30
+      ? `${c.yellow}Medium confidence${c.reset}`
+      : `${c.red}Low confidence${c.reset}`;
+  const hint = score >= 85
+    ? `${c.green}Great shape${c.reset} - keep patterns consistent`
+    : score >= 65
+      ? `${c.cyan}Solid baseline${c.reset} - optimize hot components next`
+      : score >= 45
+        ? `${c.yellow}Room to improve${c.reset} - refactor render-heavy files`
+        : `${c.red}Needs attention${c.reset} - tackle critical anti-patterns first`;
 
   process.stdout.write('\n');
-  process.stdout.write(`${c.bold}${c.white}  React Performance Report${c.reset}\n`);
-  process.stdout.write(`${border}\n`);
-  process.stdout.write(`  Project : ${typeTag}\n`);
-  process.stdout.write(`  Files   : ${c.dim}${analyzedCount} analyzed / ${totalFiles} scanned${c.reset}\n`);
-  process.stdout.write(`${border}\n`);
-  process.stdout.write(`  Score   : ${sColor}${c.bold}${score}${c.reset}${c.dim}/100${c.reset}  ${gauge}\n`);
-  process.stdout.write(`  Result  : ${lStyle} ${label} ${c.reset}\n`);
-  process.stdout.write(`${border}\n`);
-  process.stdout.write('\n');
+  process.stdout.write(`${top}\n`);
+  process.stdout.write(`│ ${centerText(`${c.bold}${c.white}React Performance Report${c.reset}`, width)} │\n`);
+  process.stdout.write(`│ ${centerText(`${c.dim}${c.italic}heuristic analysis for React and Next.js projects${c.reset}`, width)} │\n`);
+  process.stdout.write(`${mid}\n`);
+  process.stdout.write(boxedLine(
+    `${c.dim}Project type${c.reset}`,
+    `${typeColor}${c.bold}[ ${normalizedType} ]${c.reset}`,
+    width
+  ) + '\n');
+  process.stdout.write(boxedLine(
+    `${c.dim}Coverage${c.reset}`,
+    `${c.bold}${analyzedCount}${c.reset}${c.dim}/${totalFiles}${c.reset} ${c.dim}files${c.reset} ${c.bold}(${analyzedRatio}%)${c.reset}`,
+    width
+  ) + '\n');
+  process.stdout.write(boxedLine(`${c.dim}Signal${c.reset}`, confidence, width) + '\n');
+  process.stdout.write(`${mid}\n`);
+  process.stdout.write(boxedLine(`${c.dim}Performance score${c.reset}`, scoreText, width) + '\n');
+  process.stdout.write(boxedLine(`${c.dim}Grade${c.reset}`, resultText, width) + '\n');
+  process.stdout.write(boxedLine(`${c.dim}Quality meter${c.reset}`, `${gauge} ${c.bold}${score}%${c.reset}`, width) + '\n');
+  process.stdout.write(`${mid}\n`);
+  process.stdout.write(boxedLine(`${c.dim}Insight${c.reset}`, hint, width) + '\n');
+  process.stdout.write(`${bottom}\n\n`);
 }
 
 // ─── Minimal non-TTY output (for CI / piped output) ───────────────────────
