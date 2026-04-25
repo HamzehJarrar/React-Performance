@@ -2,7 +2,7 @@
 
 Fast CLI to audit React and Next.js projects for performance anti-patterns and output a clear score you can act on.
 
-![node-version](https://img.shields.io/badge/node-%3E%3D14-339933?logo=node.js&logoColor=white)
+![node-version](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![cli](https://img.shields.io/badge/type-CLI-111827)
 
